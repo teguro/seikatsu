@@ -142,6 +142,16 @@ function render(){
   if (data.requests && data.requests.length){
     reqBox.style.cssText = 'background:#fff0f5;border:1px solid #f2c4d6;color:#7a2a4a;border-radius:12px;padding:10px 14px;margin:10px 0;font-size:16px;line-height:1.7';
     reqBox.innerHTML = '🍽️ <b>今週のリクエスト</b>（作るものを選ぶと材料がリストに入ります）';
+    if (data.requests.some(function(r){ return r.selected; })){
+      var resetBtn = document.createElement('button');
+      resetBtn.textContent = '作るよをリセット';
+      resetBtn.style.cssText = 'float:right;background:#fff;border:1px solid #d6336c;color:#d6336c;border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer';
+      resetBtn.onclick = function(){
+        resetBtn.disabled = true;
+        apiPost({ action:'reset_requests' }).then(load);
+      };
+      reqBox.appendChild(resetBtn);
+    }
     data.requests.forEach(function(r){
       var row = document.createElement('div');
       row.style.cssText = 'display:flex;align-items:center;gap:10px;margin-top:8px';
