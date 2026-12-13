@@ -70,6 +70,7 @@
 var ENDPOINT = 'https://script.google.com/macros/s/AKfycbyQJFrPfV2pbm8qoniCbEJZJa0P-r_WtTJCz9Ggi5IsrfhoeLeKlnrSjRS0mEqQvG4P/exec';
 
 var STORES = ['じまん市','マム','ウエルシア','CHOHO','Amazon','カインズ','その他'];
+var DEFAULT_STORES = STORES.slice();
 var STATES = [
   { key:'bought', label:'買った' },
   { key:'have',   label:'ある' },
@@ -121,6 +122,7 @@ function load(){
   apiGet().then(function(res){
     if (!res || !res.ok) throw new Error('bad response');
     data = res;
+    if (res.stores && res.stores.length) STORES = res.stores;
     render();
     setStatus(demo ? '（デモ表示中：サーバー未接続）' : '');
   }).catch(function(){
@@ -233,9 +235,26 @@ function render(){
         '<button data-act="staple-add" data-store="' + esc(store) + '">定番に追加</button></div>';
       html += '</details>';
     }
+    if (DEFAULT_STORES.indexOf(store) < 0){
+      html += '<button data-act="store-del" data-store="' + esc(store) +
+        '" style="margin-top:10px;background:#fff;border:1px solid #c00;color:#c00;border-radius:999px;padding:6px 14px;font-size:14px;cursor:pointer">この店を削除</button>';
+    }
     sec.innerHTML = html;
     main.appendChild(sec);
   });
+
+  var addSec = document.createElement('section');
+  addSec.className = 'store';
+  addSec.innerHTML = '<h2>お店を追加</h2>' +
+    '<div class="addrow"><input type="text" placeholder="店名" id="new-store-input">' +
+    '<button id="new-store-btn">追加</button></div>';
+  main.appendChild(addSec);
+  document.getElementById('new-store-btn').onclick = function(){
+    var name = document.getElementById('new-store-input').value.trim();
+    if (!name) return;
+    this.disabled = true;
+    apiPost({ action:'store_add', name:name }).then(load);
+  };
 }
 
 document.getElementById('main').addEventListener('click', function(ev){
@@ -250,6 +269,11 @@ document.getElementById('main').addEventListener('click', function(ev){
     render();
     apiPost({ action:'toggle', id: it.id, state: it.state })
       .catch(function(){ setStatus('保存に失敗しました'); });
+  }
+  else if (act === 'store-del'){
+    if (!confirm('「' + btn.dataset.store + '」を削除しますか？品目はその他に戻ります')) return;
+    btn.disabled = true;
+    apiPost({ action:'store_delete', name: btn.dataset.store }).then(load);
   }
   else if (act === 'finish'){
     var store = btn.dataset.store;
