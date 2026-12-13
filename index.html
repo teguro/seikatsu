@@ -141,9 +141,31 @@ function render(){
   var reqBox = document.getElementById('requests');
   if (data.requests && data.requests.length){
     reqBox.style.cssText = 'background:#fff0f5;border:1px solid #f2c4d6;color:#7a2a4a;border-radius:12px;padding:10px 14px;margin:10px 0;font-size:16px;line-height:1.7';
-    reqBox.innerHTML = '🍽️ <b>今週のリクエスト</b><br>' + data.requests.map(function(r){
-      return esc(r.who) + '：' + esc(r.dish);
-    }).join('<br>');
+    reqBox.innerHTML = '🍽️ <b>今週のリクエスト</b>（作るものを選ぶと材料がリストに入ります）';
+    data.requests.forEach(function(r){
+      var row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;gap:10px;margin-top:8px';
+      var label = document.createElement('span');
+      label.style.flex = '1';
+      label.textContent = r.who + '：' + r.dish;
+      row.appendChild(label);
+      if (r.selected){
+        var done = document.createElement('span');
+        done.textContent = '✓ 作るよ';
+        done.style.cssText = 'font-weight:bold;color:#2e7d32';
+        row.appendChild(done);
+      } else {
+        var btn = document.createElement('button');
+        btn.textContent = 'これ作る';
+        btn.style.cssText = 'background:#fff;border:2px solid #d6336c;color:#d6336c;border-radius:999px;padding:6px 16px;font-size:15px;font-weight:bold;cursor:pointer';
+        btn.onclick = function(){
+          btn.disabled = true; btn.textContent = '追加中…';
+          apiPost({ action:'select_request', who:r.who, dish:r.dish }).then(load);
+        };
+        row.appendChild(btn);
+      }
+      reqBox.appendChild(row);
+    });
   } else { reqBox.innerHTML = ''; }
 
   var main = document.getElementById('main');
